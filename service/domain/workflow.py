@@ -1,5 +1,5 @@
 """Wire publication, operator review and online evidence retrieval."""
-from . import decisions, journal, postings, semantics, withdrawals
+from . import batches, decisions, journal, postings, semantics, withdrawals
 
 
 def configure(db):
@@ -7,6 +7,7 @@ def configure(db):
     postings.setup(db)
     withdrawals.setup(db)
     decisions.setup(db)
+    batches.setup(db)
 
 
 def publish(db, data):
@@ -23,7 +24,8 @@ ACTIONS = {
     'restore-cargo-circular': restore,
     'interpret-cargo-quantity': decisions.live_search,
     'capture-declaration-query': decisions.capture,
-    'check-reefer-payload': semantics.compare_loads,
+    'check-reefer-payload': batches.check,
+    'read-payload-batch': batches.read,
     'show-source-rejections': journal.rejection_report,
     'publication-history': journal.history,
     'browse-publication': postings.records,

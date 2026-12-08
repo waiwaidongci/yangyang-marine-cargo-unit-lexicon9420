@@ -42,6 +42,7 @@ service/             业务服务包
   snapshot.py      复制已提交状态并原子发布备份文件
   snapshot_report.py  备份完整性、摘要与表行数
   domain/           持久化业务状态、约束和计算
+    batches.py         Issue manifest batch conclusions pinned to a single evidence snapshot.
     decisions.py       Capture the operator's observed result and safely replay current evidence.
     journal.py         Prepare evidence packets and append immutable publication events.
     postings.py        Build structured posting keys incrementally from admitted evidence mutations.

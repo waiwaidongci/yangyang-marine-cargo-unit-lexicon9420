@@ -131,25 +131,39 @@ def evaluate(hits, input_value):
             'rejected': rejected, 'normalized_alias': input_value['alias'], 'equipment': input_value['equipment']}
 
 
-def compare_loads(db, data):
-    from .decisions import live_search
+def payload_lines(data):
     from .journal import integer
     entries = data.get('lines')
-    if not isinstance(entries, list) or not 2 <= len(entries) <= 25:
-        raise ValueError('provide 2–25 declaration lines')
+    if not isinstance(entries, list) or not 2 <= len(entries) <= 48:
+        raise ValueError('provide 2–48 declaration lines')
     maximum = integer(data.get('reefer_payload_kg'), 1, 45000, 'reefer_payload_kg')
+    return entries, maximum
+
+
+def evaluate_loads(db, entries, maximum, version=None, cutoff=None):
+    from .decisions import live_search
     verified = []
     exceptions = []
+    evidence = set()
     total = Decimal(0)
     for position, line in enumerate(entries, 1):
         if not isinstance(line, dict):
             raise ValueError('each declaration line must be a JSON object')
-        result = live_search(db, dict(line, dimension='weight', equipment='reefer', basis='net'))
+        result = live_search(db, dict(line, dimension='weight', equipment='reefer', basis='net'), version, cutoff)
+        evidence.update(item['id'] for item in result['matches'] + result['rejected'] + result['withheld'])
         if result['outcome'] == CONFIRMED:
             load = Decimal(result['matches'][0]['converted'])
             total += load
             verified.append({'line': position, 'net_kg': str(load)})
         else:
             exceptions.append({'line': position, 'outcome': result['outcome']})
-    return {'known_net_kg': str(total), 'payload_limit_kg': maximum, 'lines': verified, 'exceptions': exceptions,
-            'loading_status': 'weight_incomplete' if exceptions else ('over_payload' if total > maximum else 'within_payload')}
+    conclusion = {'known_net_kg': str(total), 'payload_limit_kg': maximum, 'lines': verified,
+                  'exceptions': exceptions,
+                  'loading_status': 'weight_incomplete' if exceptions else ('over_payload' if total > maximum else 'within_payload')}
+    return conclusion, sorted(evidence)
+
+
+def compare_loads(db, data):
+    entries, maximum = payload_lines(data)
+    conclusion, _ = evaluate_loads(db, entries, maximum)
+    return conclusion

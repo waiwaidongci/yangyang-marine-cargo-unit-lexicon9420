@@ -21,10 +21,10 @@ def setup(db):
     ) WITHOUT ROWID''')
 
 
-def live_search(db, data, version=None):
+def live_search(db, data, version=None, incidents=None):
     prepared = semantics.query(data)
     current = journal.current(db) if version is None else version
-    watermark = withdrawals.sequence(db)
+    watermark = withdrawals.sequence(db) if incidents is None else incidents
     seen = postings.retrieve(db, current, semantics.terms(prepared))
     full, _ = withdrawals.overlay(seen, {})
     visible, held = withdrawals.overlay(seen, withdrawals.active(db, watermark))
